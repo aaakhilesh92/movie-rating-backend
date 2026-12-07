@@ -28,6 +28,8 @@ services:
       JWT_SECRET: ${JWT_SECRET:-defaultsecret}
     ports:
       - "${APP_PORT:-8080}:8080"
+    volumes:
+      - ./logs:/app/logs
     restart: unless-stopped
 
 volumes:
