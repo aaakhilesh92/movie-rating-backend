@@ -24,6 +24,13 @@ The API is available at `http://localhost:8080` (or the `APP_PORT` configured in
 to become healthy before starting the API, and stores database data in the persistent `postgres_data` volume.
 Stop the containers with `docker compose down`; to also erase the database volume, run `docker compose down -v`.
 
+## Request logging
+
+The API logs one line per `/api/**` request with method, path, status, and duration. Request bodies, query strings, and
+authorization headers are not logged. Logs are written to the console and to the rolling `logs/movie-rating.log` file.
+Each log line includes trace and span IDs for correlating logs from the same request. Docker Compose mounts `./logs`
+so application log files remain available on the host. Traces are created locally and are not exported to a collector.
+
 ## Movie endpoints
 
 | Method   | Path               | Description                  | Access                 |
