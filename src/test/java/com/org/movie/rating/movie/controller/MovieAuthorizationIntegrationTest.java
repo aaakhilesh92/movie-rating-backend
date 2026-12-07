@@ -107,6 +107,47 @@ class MovieAuthorizationIntegrationTest {
         long ratingId = responseJson(ratingResult).get("id").asLong();
 
         mockMvc.perform(get("/api/movies/{movieId}/ratings", movieId)
+                .header("Authorization", bearer(userToken)))
+                .andExpect(status().isOk());
+        mockMvc.perform(get("/api/ratings/{id}", ratingId)
+                .header("Authorization", bearer(userToken)))
+                .andExpect(status().isOk());
+        mockMvc.perform(post("/api/movies/{movieId}/ratings", movieId)
+                .header("Authorization", bearer(userToken))
+                .contentType(APPLICATION_JSON)
+                .content("""
+                        {"stars":4}
+                        """))
+                .andExpect(status().isConflict());
+        mockMvc.perform(post("/api/movies/{movieId}/ratings", movieId)
+                .header("Authorization", bearer(userToken))
+                .contentType(APPLICATION_JSON)
+                .content("""
+                        {"stars":6}
+                        """))
+                .andExpect(status().isBadRequest());
+        mockMvc.perform(put("/api/ratings/{id}", ratingId)
+                .header("Authorization", bearer(userToken))
+                .contentType(APPLICATION_JSON)
+                .content("""
+                        {"stars":3}
+                        """))
+                .andExpect(status().isOk());
+        mockMvc.perform(delete("/api/ratings/{id}", ratingId)
+                .header("Authorization", bearer(userToken)))
+                .andExpect(status().isNoContent());
+        mockMvc.perform(get("/api/ratings/{id}", ratingId)
+                .header("Authorization", bearer(userToken)))
+                .andExpect(status().isNotFound());
+        mockMvc.perform(post("/api/movies/{movieId}/ratings", 99999L)
+                .header("Authorization", bearer(userToken))
+                .contentType(APPLICATION_JSON)
+                .content("""
+                        {"stars":3}
+                        """))
+                .andExpect(status().isNotFound());
+
+        mockMvc.perform(get("/api/movies/{movieId}/ratings", movieId)
                 .header("Authorization", bearer(adminToken)))
                 .andExpect(status().isForbidden());
         mockMvc.perform(post("/api/movies/{movieId}/ratings", movieId)
@@ -119,6 +160,9 @@ class MovieAuthorizationIntegrationTest {
         mockMvc.perform(get("/api/ratings/{id}", ratingId)
                 .header("Authorization", bearer(adminToken)))
                 .andExpect(status().isForbidden());
+        mockMvc.perform(get("/api/movies/{movieId}/ratings", movieId)
+                .header("Authorization", bearer(userToken)))
+                .andExpect(status().isOk());
 
         mockMvc.perform(get("/api/movies/{id}", movieId)
                 .header("Authorization", bearer(userToken)))
@@ -134,6 +178,69 @@ class MovieAuthorizationIntegrationTest {
         mockMvc.perform(delete("/api/movies/{id}", movieId)
                 .header("Authorization", bearer(adminToken)))
                 .andExpect(status().isNoContent());
+        mockMvc.perform(get("/api/movies/{id}", movieId)
+                .header("Authorization", bearer(userToken)))
+                .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void authenticationAndValidationErrorsHaveExpectedStatuses() throws Exception {
+        String email = UUID.randomUUID() + "@example.com";
+        String username = "auth-" + UUID.randomUUID().toString().substring(0, 8);
+        String registerBody = """
+                {"username":"%s","firstName":"Test","lastName":"User","email":"%s","password":"password123"}
+                """.formatted(username, email);
+
+        mockMvc.perform(post("/api/auth/register")
+                .contentType(APPLICATION_JSON)
+                .content("""
+                        {"username":"x","firstName":"","lastName":"User","email":"bad-email","password":"short"}
+                        """))
+                .andExpect(status().isBadRequest());
+        mockMvc.perform(post("/api/auth/login")
+                .contentType(APPLICATION_JSON)
+                .content("""
+                        {"username":"missing-user","password":"password123"}
+                        """))
+                .andExpect(status().isUnauthorized());
+        mockMvc.perform(post("/api/auth/register")
+                .contentType(APPLICATION_JSON)
+                .content(registerBody))
+                .andExpect(status().isOk());
+        mockMvc.perform(post("/api/auth/register")
+                .contentType(APPLICATION_JSON)
+                .content(registerBody))
+                .andExpect(status().isConflict());
+
+        String duplicateUsernameBody = """
+                {"username":"%s","firstName":"Test","lastName":"User","email":"%s","password":"password123"}
+                """.formatted(username.toUpperCase(), UUID.randomUUID() + "@example.com");
+        mockMvc.perform(post("/api/auth/register")
+                .contentType(APPLICATION_JSON)
+                .content(duplicateUsernameBody))
+                .andExpect(status().isConflict());
+        mockMvc.perform(post("/api/auth/login")
+                .contentType(APPLICATION_JSON)
+                .content("""
+                        {"username":"%s","password":"wrong-password"}
+                        """.formatted(username)))
+                .andExpect(status().isUnauthorized());
+
+        JsonNode login = responseJson(mockMvc.perform(post("/api/auth/login")
+                .contentType(APPLICATION_JSON)
+                .content("""
+                        {"username":"%s","password":"password123"}
+                        """.formatted(username)))
+                .andExpect(status().isOk())
+                .andReturn());
+        String userToken = login.get("accessToken").asText();
+
+        mockMvc.perform(get("/api/movies/99999")
+                .header("Authorization", bearer(userToken)))
+                .andExpect(status().isNotFound());
+        mockMvc.perform(get("/api/ratings/99999")
+                .header("Authorization", bearer(userToken)))
+                .andExpect(status().isNotFound());
     }
 
     private JsonNode responseJson(MvcResult result) throws Exception {

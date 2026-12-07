@@ -22,7 +22,14 @@ docker compose up --build
 
 The API is available at `http://localhost:8080` (or the `APP_PORT` configured in `.env`). Compose waits for PostgreSQL
 to become healthy before starting the API, and stores database data in the persistent `postgres_data` volume.
-Stop the containers with `docker compose down`; to also erase the database volume, run `docker compose down -v`.
+SonarQube is available at `http://localhost:9000`; its data, extensions, and logs use persistent Docker volumes.
+Stop the containers with `docker compose down`; to also erase the database and SonarQube data, run
+`docker compose down -v`.
+
+To start only SonarQube, run `docker compose up -d sonarqube`. If you already started it with
+`docker run --name sonarqube -p 9000:9000 ...`, stop that container first with `docker stop sonarqube` so port 9000 is
+available. Compose starts a new instance with its own persistent volumes; the old container's SonarQube data is not
+automatically transferred.
 
 ## Request logging
 
@@ -108,4 +115,5 @@ Create and update requests use `{"stars":5}`. Creating an existing user's second
 `PUT` to change it. The movie rating summary returns `averageRating`, `ratingCount`, `currentUserRating` (null if you
 have not rated the movie), and a list of ratings. Deleting a movie also deletes its ratings.
 
-Run tests with `mvn test`. Tests use an in-memory H2 database.
+Run tests with `mvn test`. Tests use an in-memory H2 database. Run `mvn verify` to generate the JaCoCo report and
+enforce the 80% minimum line-coverage requirement; open `target/site/jacoco/index.html` to view coverage details.
