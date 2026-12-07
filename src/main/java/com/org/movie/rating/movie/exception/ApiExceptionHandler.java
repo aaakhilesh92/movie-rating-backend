@@ -1,10 +1,14 @@
 package com.org.movie.rating.movie.exception;
 
+import com.org.movie.rating.user.exception.EmailAlreadyRegisteredException;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -16,6 +20,33 @@ public class ApiExceptionHandler {
     public ResponseEntity<ApiError> handleMovieNotFound(MovieNotFoundException exception) {
         return ResponseEntity.status(HttpStatus.NOT_FOUND)
                 .body(new ApiError(exception.getMessage(), Map.of()));
+    }
+
+    @ExceptionHandler(RatingNotFoundException.class)
+    public ResponseEntity<ApiError> handleRatingNotFound(RatingNotFoundException exception) {
+        return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                .body(new ApiError(exception.getMessage(), Map.of()));
+    }
+
+    @ExceptionHandler({DuplicateRatingException.class, EmailAlreadyRegisteredException.class,
+            DataIntegrityViolationException.class})
+    public ResponseEntity<ApiError> handleConflict(RuntimeException exception) {
+        String message = exception instanceof DataIntegrityViolationException
+                ? "The request conflicts with an existing record"
+                : exception.getMessage();
+        return ResponseEntity.status(HttpStatus.CONFLICT).body(new ApiError(message, Map.of()));
+    }
+
+    @ExceptionHandler(BadCredentialsException.class)
+    public ResponseEntity<ApiError> handleBadCredentials() {
+        return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+                .body(new ApiError("Invalid email or password", Map.of()));
+    }
+
+    @ExceptionHandler(ResponseStatusException.class)
+    public ResponseEntity<ApiError> handleResponseStatus(ResponseStatusException exception) {
+        return ResponseEntity.status(exception.getStatusCode())
+                .body(new ApiError(exception.getReason(), Map.of()));
     }
 
     @ExceptionHandler(MethodArgumentNotValidException.class)

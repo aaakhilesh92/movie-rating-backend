@@ -6,8 +6,8 @@ import org.springframework.boot.autoconfigure.SpringBootApplication;
 @SpringBootApplication
 public class MovieRatingBackendApplication {
 
-	public static void main(String[] args) {
-		SpringApplication.run(MovieRatingBackendApplication.class, args);
-	}
+    public static void main(String[] args) {
+        SpringApplication.run(MovieRatingBackendApplication.class, args);
+    }
 
 }
