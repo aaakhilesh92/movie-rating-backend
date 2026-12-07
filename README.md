@@ -8,15 +8,31 @@ already used by the application; its relational constraints enforce one rating p
 Set `JWT_SECRET` to a private random value of at least 32 bytes before starting the application. Tokens expire after
 one hour.
 
+## Run with Docker
+
+Install Docker with Docker Compose, copy `.env.local.example` to `.env.local`, then copy `.env.local` to `.env`.
+Replace `JWT_SECRET` with a private random value of at least 32 bytes. The sample database password is for local
+development only.
+
+```powershell
+Copy-Item .env.local.example .env.local
+Copy-Item .env.local .env
+docker compose up --build
+```
+
+The API is available at `http://localhost:8080` (or the `APP_PORT` configured in `.env`). Compose waits for PostgreSQL
+to become healthy before starting the API, and stores database data in the persistent `postgres_data` volume.
+Stop the containers with `docker compose down`; to also erase the database volume, run `docker compose down -v`.
+
 ## Movie endpoints
 
-| Method   | Path               | Description                  | Authentication |
-|----------|--------------------|------------------------------|----------------|
-| `GET`    | `/api/movies`      | List movies, sorted by title | No             |
-| `GET`    | `/api/movies/{id}` | Get a movie                  | No             |
-| `POST`   | `/api/movies`      | Create a movie               | No             |
-| `PUT`    | `/api/movies/{id}` | Update a movie               | No             |
-| `DELETE` | `/api/movies/{id}` | Delete a movie               | No             |
+| Method   | Path               | Description                  | Access                 |
+|----------|--------------------|------------------------------|------------------------|
+| `GET`    | `/api/movies`      | List movies, sorted by title | `USER` or `ADMIN`      |
+| `GET`    | `/api/movies/{id}` | Get a movie                  | `USER` or `ADMIN`      |
+| `POST`   | `/api/movies`      | Create a movie               | Admin only             |
+| `PUT`    | `/api/movies/{id}` | Update a movie               | Admin only             |
+| `DELETE` | `/api/movies/{id}` | Delete a movie               | Admin only             |
 
 Create and update requests require a title, release year (1888 or later), and genre. Description is optional.
 
@@ -36,14 +52,42 @@ Create and update requests require a title, release year (1888 or later), and ge
 | `POST` | `/api/auth/register` | Register and receive a JWT     |
 | `POST` | `/api/auth/login`    | Sign in and receive a JWT      |
 
-Both requests accept `{"email":"viewer@example.com","password":"password123"}`. Passwords must be at least eight
-characters. Send the returned token on protected rating requests using
-`Authorization: Bearer <accessToken>`.
+Registration accepts `{"username":"viewer1","firstName":"Alex","lastName":"Morgan","email":"viewer@example.com","password":"password123"}`.
+Usernames must be 3–30 characters containing only letters, numbers, `.`, `_`, or `-`; they are stored lowercase and must be unique.
+Login accepts `{"username":"viewer1","password":"password123"}`. Usernames are case-insensitive.
+Passwords must be 8–32 characters.
+Auth responses include username, first name, last name, email, and role (no user ID). Send the returned token on protected requests using
+`Authorization: Bearer <accessToken>`. Both `USER` and `ADMIN` accounts can read movies; only `ADMIN` accounts can
+create, update, or delete them.
+
+For an existing database, add and backfill the new profile columns before starting the updated API:
+
+```sql
+ALTER TABLE users ADD COLUMN IF NOT EXISTS username VARCHAR(30);
+UPDATE users SET username = 'user-' || id WHERE username IS NULL;
+ALTER TABLE users ALTER COLUMN username SET NOT NULL;
+CREATE UNIQUE INDEX IF NOT EXISTS uk_users_username ON users (username);
+ALTER TABLE users ADD COLUMN IF NOT EXISTS first_name VARCHAR(100);
+ALTER TABLE users ADD COLUMN IF NOT EXISTS last_name VARCHAR(100);
+UPDATE users SET first_name = COALESCE(first_name, ''), last_name = COALESCE(last_name, '');
+ALTER TABLE users ALTER COLUMN first_name SET NOT NULL;
+ALTER TABLE users ALTER COLUMN last_name SET NOT NULL;
+```
+
+New registrations receive the `USER` role. To grant admin access, register the account first, then promote it directly
+in PostgreSQL:
+
+```sql
+UPDATE users SET role = 'ADMIN' WHERE email = 'admin@example.com';
+```
+
+Log in again after promotion so the issued JWT contains the admin role. Send that token as a Bearer token to create,
+update, or delete movies. Movie reads remain public.
 
 ## Rating endpoints
 
-Ratings require authentication. A rating belongs to the signed-in user; clients do not submit a user ID. Each user may
-rate a movie once. Stars are integers from 1 to 5.
+Rating endpoints require the `USER` role. Admin-only accounts cannot access ratings. A rating belongs to the
+signed-in user; clients do not submit a user ID. Each user may rate a movie once. Stars are integers from 1 to 5.
 
 | Method   | Path                         | Description                                      |
 |----------|------------------------------|--------------------------------------------------|
