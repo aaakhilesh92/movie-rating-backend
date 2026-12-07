@@ -8,6 +8,22 @@ already used by the application; its relational constraints enforce one rating p
 Set `JWT_SECRET` to a private random value of at least 32 bytes before starting the application. Tokens expire after
 one hour.
 
+## Run with Docker
+
+Install Docker with Docker Compose, copy `.env.local.example` to `.env.local`, then copy `.env.local` to `.env`.
+Replace `JWT_SECRET` with a private random value of at least 32 bytes. The sample database password is for local
+development only.
+
+```powershell
+Copy-Item .env.local.example .env.local
+Copy-Item .env.local .env
+docker compose up --build
+```
+
+The API is available at `http://localhost:8080` (or the `APP_PORT` configured in `.env`). Compose waits for PostgreSQL
+to become healthy before starting the API, and stores database data in the persistent `postgres_data` volume.
+Stop the containers with `docker compose down`; to also erase the database volume, run `docker compose down -v`.
+
 ## Movie endpoints
 
 | Method   | Path               | Description                  | Authentication |
