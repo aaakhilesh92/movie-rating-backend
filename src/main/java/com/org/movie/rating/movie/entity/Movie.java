@@ -2,6 +2,9 @@ package com.org.movie.rating.movie.entity;
 
 import jakarta.persistence.*;
 
+import java.util.ArrayList;
+import java.util.List;
+
 @Entity
 @Table(name = "movies")
 public class Movie {
@@ -21,6 +24,9 @@ public class Movie {
 
     @Column(nullable = false, length = 100)
     private String genre;
+
+    @OneToMany(mappedBy = "movie", cascade = CascadeType.REMOVE, orphanRemoval = true)
+    private List<MovieRating> ratings = new ArrayList<>();
 
     protected Movie() {
     }
