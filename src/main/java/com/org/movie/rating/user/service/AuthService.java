@@ -6,6 +6,7 @@ import com.org.movie.rating.user.dto.RegisterRequest;
 import com.org.movie.rating.user.dto.UserResponse;
 import com.org.movie.rating.user.entity.AppUser;
 import com.org.movie.rating.user.exception.EmailAlreadyRegisteredException;
+import com.org.movie.rating.user.exception.UsernameAlreadyRegisteredException;
 import com.org.movie.rating.user.repository.UserRepository;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.authentication.BadCredentialsException;
@@ -19,6 +20,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
+import java.util.List;
 import java.util.Locale;
 
 @Service
@@ -42,21 +44,27 @@ public class AuthService {
     }
 
     public AuthResponse register(RegisterRequest request) {
+        String username = normalizeUsername(request.username());
         String email = normalizeEmail(request.email());
+        if (userRepository.existsByUsername(username)) {
+            throw new UsernameAlreadyRegisteredException();
+        }
         if (userRepository.existsByEmail(email)) {
             throw new EmailAlreadyRegisteredException();
         }
 
-        AppUser user = userRepository.save(new AppUser(email, passwordEncoder.encode(request.password())));
+        AppUser user = userRepository.save(
+                new AppUser(username, request.firstName().trim(), request.lastName().trim(),
+                        email, passwordEncoder.encode(request.password())));
         return createAuthResponse(user);
     }
 
     @Transactional(readOnly = true)
     public AuthResponse login(LoginRequest request) {
-        AppUser user = userRepository.findByEmail(normalizeEmail(request.email()))
-                .orElseThrow(() -> new BadCredentialsException("Invalid email or password"));
+        AppUser user = userRepository.findByUsername(normalizeUsername(request.username()))
+                .orElseThrow(() -> new BadCredentialsException("Invalid username or password"));
         if (!passwordEncoder.matches(request.password(), user.getPasswordHash())) {
-            throw new BadCredentialsException("Invalid email or password");
+            throw new BadCredentialsException("Invalid username or password");
         }
         return createAuthResponse(user);
     }
@@ -69,7 +77,9 @@ public class AuthService {
                 .subject(user.getId().toString())
                 .issuedAt(issuedAt)
                 .expiresAt(expiresAt)
+                .claim("username", user.getUsername())
                 .claim("email", user.getEmail())
+                .claim("roles", List.of(user.getRole().name()))
                 .build();
         String token = jwtEncoder.encode(JwtEncoderParameters.from(
                 JwsHeader.with(MacAlgorithm.HS256).build(), claims)).getTokenValue();
@@ -78,5 +88,9 @@ public class AuthService {
 
     private String normalizeEmail(String email) {
         return email.trim().toLowerCase(Locale.ROOT);
+    }
+
+    private String normalizeUsername(String username) {
+        return username.trim().toLowerCase(Locale.ROOT);
     }
 }

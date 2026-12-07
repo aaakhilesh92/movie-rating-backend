@@ -1,6 +1,7 @@
 package com.org.movie.rating.movie.exception;
 
 import com.org.movie.rating.user.exception.EmailAlreadyRegisteredException;
+import com.org.movie.rating.user.exception.UsernameAlreadyRegisteredException;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -29,7 +30,7 @@ public class ApiExceptionHandler {
     }
 
     @ExceptionHandler({DuplicateRatingException.class, EmailAlreadyRegisteredException.class,
-            DataIntegrityViolationException.class})
+            UsernameAlreadyRegisteredException.class, DataIntegrityViolationException.class})
     public ResponseEntity<ApiError> handleConflict(RuntimeException exception) {
         String message = exception instanceof DataIntegrityViolationException
                 ? "The request conflicts with an existing record"
@@ -40,7 +41,7 @@ public class ApiExceptionHandler {
     @ExceptionHandler(BadCredentialsException.class)
     public ResponseEntity<ApiError> handleBadCredentials() {
         return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
-                .body(new ApiError("Invalid email or password", Map.of()));
+                .body(new ApiError("Invalid username or password", Map.of()));
     }
 
     @ExceptionHandler(ResponseStatusException.class)
