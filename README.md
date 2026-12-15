@@ -20,9 +20,22 @@ Copy-Item .env.local .env
 docker compose up --build
 ```
 
-The API is available at `http://localhost:8080` (or the `APP_PORT` configured in `.env`). Compose waits for PostgreSQL
-to become healthy before starting the API, and stores database data in the persistent `postgres_data` volume.
-Stop the containers with `docker compose down`; to also erase the database volume, run `docker compose down -v`.
+The UI is available at `http://localhost:3000` (or the `FRONTEND_PORT` configured in `.env`) and the API at
+`http://localhost:8080` (or `APP_PORT`). The UI supports account registration and sign-in, movie browsing and search,
+1–5 star ratings, and admin movie management. Compose waits for PostgreSQL to become healthy before starting the API,
+and stores database data in the persistent `postgres_data` volume.
+
+SonarQube is available at `http://localhost:9000`; its data, extensions, and logs use persistent Docker volumes.
+Stop the containers with `docker compose down`; to also erase the database and SonarQube data, run
+`docker compose down -v`.
+
+To start only SonarQube, run `docker compose up -d sonarqube`. If you already started it with
+`docker run --name sonarqube -p 9000:9000 ...`, stop that container first with `docker stop sonarqube` so port 9000 is
+available. Compose starts a new instance with its own persistent volumes; the old container's SonarQube data is not
+automatically transferred.
+
+For frontend development outside Docker, run `npm install` and `npm run dev` from `frontend/`. The Vite dev server is
+available at `http://localhost:5173` and proxies `/api` requests to the backend at `http://localhost:8080`.
 
 ## Request logging
 
@@ -105,7 +118,9 @@ signed-in user; clients do not submit a user ID. Each user may rate a movie once
 | `DELETE` | `/api/ratings/{id}`            | Delete your own rating                           |
 
 Create and update requests use `{"stars":5}`. Creating an existing user's second rating returns `409 Conflict`; use
-`PUT` to change it. The movie rating summary returns `averageRating`, `ratingCount`, `currentUserRating` (null if you
-have not rated the movie), and a list of ratings. Deleting a movie also deletes its ratings.
+`PUT` to change it. The movie rating summary returns `averageRating`, `ratingCount`, `currentUserRating` and
+`currentUserRatingId` (both null if you have not rated the movie), and a list of ratings. Deleting a movie also deletes
+its ratings.
 
-Run tests with `mvn test`. Tests use an in-memory H2 database.
+Run tests with `mvn test`. Tests use an in-memory H2 database. Run `mvn verify` to generate the JaCoCo report and
+enforce the 80% minimum line-coverage requirement; open `target/site/jacoco/index.html` to view coverage details.

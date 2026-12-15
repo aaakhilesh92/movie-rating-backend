@@ -41,12 +41,13 @@ public class MovieRatingService {
         requireMovie(movieId);
         List<MovieRating> ratings = ratingRepository.findAllByMovieIdOrderByCreatedAtDesc(movieId);
         double averageRating = ratings.stream().mapToInt(MovieRating::getStars).average().orElse(0.0);
-        Integer currentUserRating = ratings.stream()
+        MovieRating currentUserRating = ratings.stream()
                 .filter(rating -> rating.getUser().getId().equals(currentUserId))
-                .map(MovieRating::getStars)
                 .findFirst()
                 .orElse(null);
-        return new RatingSummaryResponse(averageRating, ratings.size(), currentUserRating,
+        return new RatingSummaryResponse(averageRating, ratings.size(),
+                currentUserRating == null ? null : currentUserRating.getStars(),
+                currentUserRating == null ? null : currentUserRating.getId(),
                 ratings.stream().map(RatingResponse::from).toList());
     }
 
