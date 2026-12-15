@@ -4,3 +4,5 @@ target/
 .env.local
 logs/
 .sonar/
+frontend/node_modules/
+frontend/dist/

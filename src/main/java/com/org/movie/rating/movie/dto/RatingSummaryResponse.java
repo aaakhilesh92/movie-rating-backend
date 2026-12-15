@@ -6,5 +6,6 @@ public record RatingSummaryResponse(
         double averageRating,
         long ratingCount,
         Integer currentUserRating,
+        Long currentUserRatingId,
         List<RatingResponse> ratings) {
 }

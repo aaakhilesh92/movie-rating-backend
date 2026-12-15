@@ -88,6 +88,7 @@ class MovieRatingServiceTest {
     void findForMovieReturnsAverageCountCurrentUserRatingAndRatings() {
         Movie movie = movieWithId(1L);
         MovieRating ownRating = rating(movie, userWithId(7L), 5);
+        when(ownRating.getId()).thenReturn(10L);
         MovieRating otherRating = rating(movie, userWithId(8L), 3);
         when(movieRepository.findById(1L)).thenReturn(Optional.of(movie));
         when(ratingRepository.findAllByMovieIdOrderByCreatedAtDesc(1L))
@@ -98,6 +99,7 @@ class MovieRatingServiceTest {
         assertThat(result.averageRating()).isEqualTo(4.0);
         assertThat(result.ratingCount()).isEqualTo(2);
         assertThat(result.currentUserRating()).isEqualTo(5);
+        assertThat(result.currentUserRatingId()).isEqualTo(10L);
         assertThat(result.ratings()).hasSize(2);
         assertThat(result.ratings().getFirst().movieId()).isEqualTo(1L);
     }
@@ -113,6 +115,7 @@ class MovieRatingServiceTest {
         assertThat(result.averageRating()).isZero();
         assertThat(result.ratingCount()).isZero();
         assertThat(result.currentUserRating()).isNull();
+        assertThat(result.currentUserRatingId()).isNull();
         assertThat(result.ratings()).isEmpty();
     }
 
