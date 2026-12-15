@@ -23,8 +23,8 @@ jobs:
           java-version: "21"
           cache: maven
 
-      - name: Package backend
-        run: mvn -B -DskipTests package
+      - name: Run backend tests and package
+        run: mvn -B verify
 
       - name: Upload backend JAR
         uses: actions/upload-artifact@v4
