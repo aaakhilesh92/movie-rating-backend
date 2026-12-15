@@ -53,8 +53,18 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      - name: Run frontend tests and collect coverage
+        run: npm run test:coverage
+
       - name: Build frontend
         run: npm run build
+
+      - name: Upload frontend coverage
+        uses: actions/upload-artifact@v4
+        with:
+          name: frontend-coverage
+          path: frontend/coverage/
+          if-no-files-found: error
 
       - name: Upload frontend build
         uses: actions/upload-artifact@v4
