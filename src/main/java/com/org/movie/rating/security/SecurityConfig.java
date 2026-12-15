@@ -29,6 +29,9 @@ import java.nio.charset.StandardCharsets;
 @Configuration
 public class SecurityConfig {
 
+    private static final String MOVIE_PATH_PATTERN = "/api/movies/*";
+    private static final String ADMIN_ROLE = "ADMIN";
+
     @Bean
     SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
         return http
@@ -37,11 +40,11 @@ public class SecurityConfig {
                 .authorizeHttpRequests(authorize -> authorize
                         .requestMatchers("/api/auth/**").permitAll()
                         .requestMatchers("/api/movies/*/ratings", "/api/ratings/**").hasRole("USER")
-                        .requestMatchers(HttpMethod.GET, "/api/movies", "/api/movies/*")
-                        .hasAnyRole("USER", "ADMIN")
-                        .requestMatchers(HttpMethod.POST, "/api/movies").hasRole("ADMIN")
-                        .requestMatchers(HttpMethod.PUT, "/api/movies/*").hasRole("ADMIN")
-                        .requestMatchers(HttpMethod.DELETE, "/api/movies/*").hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.GET, "/api/movies", MOVIE_PATH_PATTERN)
+                        .hasAnyRole("USER", ADMIN_ROLE)
+                        .requestMatchers(HttpMethod.POST, "/api/movies").hasRole(ADMIN_ROLE)
+                        .requestMatchers(HttpMethod.PUT, MOVIE_PATH_PATTERN).hasRole(ADMIN_ROLE)
+                        .requestMatchers(HttpMethod.DELETE, MOVIE_PATH_PATTERN).hasRole(ADMIN_ROLE)
                         .anyRequest().authenticated())
                 .oauth2ResourceServer(resourceServer -> resourceServer.jwt(jwt ->
                         jwt.jwtAuthenticationConverter(jwtAuthenticationConverter())))

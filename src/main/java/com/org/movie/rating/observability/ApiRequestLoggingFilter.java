@@ -15,7 +15,7 @@ import java.util.concurrent.TimeUnit;
 @Component
 public class ApiRequestLoggingFilter extends OncePerRequestFilter {
 
-    private static final Logger logger = LoggerFactory.getLogger(ApiRequestLoggingFilter.class);
+    private static final Logger requestLogger = LoggerFactory.getLogger(ApiRequestLoggingFilter.class);
 
     @Override
     protected boolean shouldNotFilter(HttpServletRequest request) {
@@ -34,10 +34,10 @@ public class ApiRequestLoggingFilter extends OncePerRequestFilter {
             long durationMillis = TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - startTime);
             int status = response.getStatus();
             if (status >= HttpServletResponse.SC_INTERNAL_SERVER_ERROR) {
-                logger.warn("{} {} completed with status {} in {} ms",
+                requestLogger.warn("{} {} completed with status {} in {} ms",
                         request.getMethod(), request.getRequestURI(), status, durationMillis);
             } else {
-                logger.info("{} {} completed with status {} in {} ms",
+                requestLogger.info("{} {} completed with status {} in {} ms",
                         request.getMethod(), request.getRequestURI(), status, durationMillis);
             }
         }
