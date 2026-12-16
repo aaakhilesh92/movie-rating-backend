@@ -10,7 +10,7 @@
 	</parent>
 	<groupId>com.org</groupId>
 	<artifactId>movie-rating-backend</artifactId>
-	<version>0.0.1-SNAPSHOT</version>
+	<version>1.0.0-SNAPSHOT</version>
 	<name/>
 	<description/>
 	<url/>
@@ -28,6 +28,11 @@
 	</scm>
 	<properties>
 		<java.version>21</java.version>
+		<sonar.sources>src/main/java,frontend/src</sonar.sources>
+		<sonar.tests>src/test/java</sonar.tests>
+		<sonar.exclusions>frontend/src/**/*.test.jsx</sonar.exclusions>
+		<sonar.coverage.exclusions>frontend/src/main.jsx</sonar.coverage.exclusions>
+		<sonar.javascript.lcov.reportPaths>frontend/coverage/lcov.info</sonar.javascript.lcov.reportPaths>
 	</properties>
 	<dependencies>
 		<dependency>
